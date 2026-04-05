@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Peer Organ India</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Mono:wght@300;400&family=Syne:wght@300;400;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#030508;--teal:#00c9a7;--red:#e05a5a;--gold:#c8a96e;--text:#d8dde8;--text-dim:rgba(216,221,232,0.45);--glass:rgba(255,255,255,0.03);--gb:rgba(255,255,255,0.07);}
+*{margin:0;padding:0;box-sizing:border-box;}html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;overflow-x:hidden;cursor:none;}
+#cursor{position:fixed;width:8px;height:8px;background:var(--teal);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:screen;}
+#cursor-ring{position:fixed;width:36px;height:36px;border:1px solid rgba(0,201,167,0.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all 0.12s ease;}
+#scroll-progress{position:fixed;left:0;top:0;height:2px;background:linear-gradient(to right,var(--teal),var(--gold));z-index:200;width:0%;}
+#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:28px 48px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(to bottom,rgba(3,5,8,0.9),transparent);}
+.nav-logo{font-family:'Cormorant Garamond',serif;font-size:1.1rem;letter-spacing:0.15em;color:var(--teal);font-weight:300;}
+.nav-logo span{color:var(--text-dim);font-style:italic;}
+.nav-right{display:flex;align-items:center;gap:16px;}
+#nav-role-badge{display:none;font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.12em;padding:4px 14px;border-radius:100px;}
+.nav-status{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text-dim);letter-spacing:0.1em;display:flex;align-items:center;gap:8px;}
+.nav-dot{width:5px;height:5px;background:var(--teal);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+section{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:120px 48px 80px;}
+
+/* HERO */
+#hero{min-height:100vh;text-align:center;overflow:hidden;}
+#hero-canvas{position:absolute;inset:0;width:100%;height:100%;}
+.hero-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:24px;}
+.hero-eyebrow{font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.25em;color:var(--teal);text-transform:uppercase;opacity:0;animation:fadeUp 1s 0.5s forwards;}
+.hero-title{font-family:'Cormorant Garamond',serif;font-size:clamp(3.5rem,9vw,8rem);font-weight:300;line-height:0.95;opacity:0;animation:fadeUp 1.2s 0.8s forwards;}
+.hero-title em{font-style:italic;color:var(--teal);}
+.hero-sub{font-family:'Cormorant Garamond',serif;font-size:clamp(1rem,2.5vw,1.5rem);font-weight:300;font-style:italic;color:var(--text-dim);letter-spacing:0.05em;opacity:0;animation:fadeUp 1s 1.2s forwards;}
+.hero-stat{margin-top:16px;font-family:'DM Mono',monospace;font-size:0.7rem;letter-spacing:0.15em;color:var(--text-dim);border:1px solid var(--gb);padding:10px 24px;border-radius:2px;backdrop-filter:blur(8px);opacity:0;animation:fadeUp 1s 1.6s forwards;}
+.hero-stat strong{color:var(--red);font-weight:400;}
+.scroll-hint{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.2em;color:var(--text-dim);opacity:0;animation:fadeUp 1s 2.2s forwards;}
+.scroll-line{width:1px;height:40px;background:linear-gradient(to bottom,var(--teal),transparent);animation:sP 2s infinite;}
+@keyframes sP{0%{transform:scaleY(0);transform-origin:top;}50%{transform:scaleY(1);transform-origin:top;}51%{transform:scaleY(1);transform-origin:bottom;}100%{transform:scaleY(0);transform-origin:bottom;}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px);}to{opacity:1;transform:translateY(0);}}
+
+/* SYSTEM */
+#system{padding:160px 48px;}
+#system .inner{display:flex;gap:80px;max-width:1000px;width:100%;}
+#system .left{flex:0 0 360px;}
+#system .right{flex:1;font-family:'Cormorant Garamond',serif;font-size:clamp(3rem,6vw,5rem);font-weight:300;color:rgba(255,255,255,0.06);line-height:1;display:flex;align-items:center;position:sticky;top:50vh;transform:translateY(-50%);align-self:flex-start;height:0;}
+.system-layer{display:flex;align-items:flex-start;gap:32px;padding:40px 0;border-bottom:1px solid var(--gb);opacity:0;transform:translateX(-20px);transition:opacity 0.8s,transform 0.8s;}
+.system-layer.visible{opacity:1;transform:translateX(0);}
+.layer-num{font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--teal);letter-spacing:0.2em;min-width:32px;padding-top:6px;}
+.layer-text h3{font-family:'Cormorant Garamond',serif;font-size:1.8rem;font-weight:300;margin-bottom:8px;}
+.layer-text p{font-size:0.8rem;color:var(--text-dim);line-height:1.8;}
+
+/* ROLES */
+#roles{text-align:center;}
+.roles-label{font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.25em;color:var(--text-dim);margin-bottom:16px;text-transform:uppercase;}
+.roles-title{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4vw,3rem);font-weight:300;margin-bottom:64px;}
+.roles-grid{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;}
+.role-card{position:relative;overflow:hidden;width:220px;height:280px;border:1px solid var(--gb);border-radius:4px;background:var(--glass);backdrop-filter:blur(16px);cursor:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:transform 0.4s cubic-bezier(0.16,1,0.3,1),border-color 0.4s;}
+.role-card:hover{transform:translateY(-8px);}
+.role-card.donor:hover{border-color:rgba(0,201,167,0.4);}
+.role-card.recipient:hover{border-color:rgba(224,90,90,0.4);}
+.role-card.coordinator:hover{border-color:rgba(200,169,110,0.4);}
+.role-glow{position:absolute;width:200px;height:200px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity 0.3s;transform:translate(-50%,-50%);}
+.role-card.donor .role-glow{background:radial-gradient(circle,rgba(0,201,167,0.25),transparent 70%);}
+.role-card.recipient .role-glow{background:radial-gradient(circle,rgba(224,90,90,0.25),transparent 70%);}
+.role-card.coordinator .role-glow{background:radial-gradient(circle,rgba(200,169,110,0.25),transparent 70%);}
+.role-card:hover .role-glow{opacity:1;}
+.role-icon{font-size:2rem;z-index:1;}.role-name{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:300;z-index:1;}
+.role-desc{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;color:var(--text-dim);z-index:1;text-align:center;padding:0 20px;line-height:1.8;}
+
+/* AUTH */
+#auth{position:relative;}
+#auth-canvas{position:absolute;inset:0;opacity:0.4;}
+.auth-box{position:relative;z-index:2;width:min(440px,90vw);border:1px solid var(--gb);border-radius:4px;background:rgba(3,5,8,0.85);backdrop-filter:blur(24px);padding:48px;}
+.auth-role-hdr{display:flex;align-items:center;gap:12px;margin-bottom:28px;padding:12px 16px;border:1px solid var(--gb);border-radius:2px;background:var(--glass);}
+.auth-role-lbl{font-family:'DM Mono',monospace;font-size:0.55rem;letter-spacing:0.15em;color:var(--text-dim);margin-bottom:2px;}
+.auth-role-nm{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:300;}
+.auth-step{display:none;}.auth-step.active{display:block;}
+.auth-lbl{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.2em;color:var(--teal);margin-bottom:24px;}
+.auth-hdg{font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:300;margin-bottom:32px;}
+.auth-input{width:100%;background:var(--glass);border:1px solid var(--gb);border-radius:2px;padding:14px 16px;color:var(--text);font-family:'DM Mono',monospace;font-size:0.85rem;outline:none;transition:border-color 0.3s;margin-bottom:16px;}
+.auth-input:focus{border-color:var(--teal);}
+.otp-row{display:flex;gap:8px;margin-bottom:24px;}
+.otp-digit{flex:1;height:52px;text-align:center;background:var(--glass);border:1px solid var(--gb);border-radius:2px;color:var(--text);font-family:'Cormorant Garamond',serif;font-size:1.5rem;outline:none;transition:border-color 0.3s;}
+.otp-digit:focus{border-color:var(--teal);}
+.auth-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--teal),#00a589);border:none;border-radius:2px;color:#030508;font-family:'Syne',sans-serif;font-size:0.8rem;letter-spacing:0.15em;text-transform:uppercase;cursor:none;transition:opacity 0.3s;}
+.auth-btn:hover{opacity:0.9;}
+.aadhaar-box{border:1px solid rgba(200,169,110,0.3);border-radius:2px;padding:20px;text-align:center;margin-bottom:24px;background:rgba(200,169,110,0.04);}
+.aadhaar-box p{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--gold);letter-spacing:0.1em;margin-bottom:8px;}
+.abha-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(0,201,167,0.2);border-radius:100px;padding:4px 12px;font-family:'DM Mono',monospace;font-size:0.55rem;color:var(--teal);letter-spacing:0.1em;margin-top:12px;}
+.step-dots{display:flex;gap:6px;margin-bottom:24px;}
+.step-dot{width:4px;height:4px;border-radius:50%;background:var(--gb);transition:background 0.3s;}
+.step-dot.active{background:var(--teal);}
+
+/* ROLE PORTALS */
+.role-portal{display:none;position:relative;z-index:1;}
+.role-portal.active-portal{display:flex;}
+
+/* shared util */
+.portal-eyebrow{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.25em;text-transform:uppercase;margin-bottom:12px;}
+.portal-title{font-family:'Cormorant Garamond',serif;font-size:clamp(2.5rem,5vw,4rem);font-weight:300;line-height:1.1;margin-bottom:40px;}
+.portal-title em{font-style:italic;}
+.btn-primary{padding:12px 28px;background:linear-gradient(135deg,var(--teal),#00a589);border:none;border-radius:2px;color:#030508;font-family:'Syne',sans-serif;font-size:0.75rem;letter-spacing:0.15em;text-transform:uppercase;cursor:none;transition:opacity 0.3s;}
+.btn-primary:hover{opacity:0.85;}
+.btn-ghost{padding:12px 24px;border:1px solid var(--gb);background:transparent;border-radius:2px;color:var(--text-dim);font-family:'Syne',sans-serif;font-size:0.75rem;letter-spacing:0.15em;text-transform:uppercase;cursor:none;transition:border-color 0.3s;}
+.btn-ghost:hover{border-color:var(--text-dim);}
+.option-btn{padding:8px 18px;border:1px solid var(--gb);border-radius:2px;background:var(--glass);color:var(--text-dim);font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.08em;cursor:none;transition:all 0.2s;}
+.option-btn:hover,.option-btn.sel{border-color:var(--teal);color:var(--teal);background:rgba(0,201,167,0.08);}
+.card-base{border:1px solid var(--gb);border-radius:4px;background:var(--glass);backdrop-filter:blur(12px);}
+
+/* ═══ DONOR PORTAL ═══ */
+#portal-donor{flex-direction:column;align-items:center;text-align:center;min-height:100vh;padding:120px 48px 80px;}
+.donor-pledge{width:min(580px,90vw);border:1px solid rgba(0,201,167,0.2);border-radius:4px;background:rgba(0,201,167,0.03);padding:40px;margin-bottom:40px;text-align:left;}
+.pledge-title{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:300;margin-bottom:20px;}
+.organ-chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px;}
+.organ-chip{padding:8px 18px;border:1px solid var(--gb);border-radius:100px;font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;color:var(--text-dim);cursor:none;transition:all 0.2s;}
+.organ-chip:hover,.organ-chip.on{border-color:var(--teal);color:var(--teal);background:rgba(0,201,167,0.08);}
+.thoa-note{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text-dim);line-height:1.8;border-left:2px solid var(--teal);padding-left:16px;margin-bottom:24px;}
+.thoa-note strong{color:var(--text);font-weight:400;}
+.donor-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;width:min(700px,90vw);margin-bottom:40px;}
+.dstat{padding:24px 16px;border:1px solid var(--gb);border-radius:4px;background:var(--glass);text-align:center;}
+.dstat-val{font-family:'Cormorant Garamond',serif;font-size:1.8rem;font-weight:300;margin-bottom:4px;}
+.dstat-lbl{font-family:'DM Mono',monospace;font-size:0.5rem;letter-spacing:0.15em;color:var(--text-dim);text-transform:uppercase;}
+.consent-box{width:min(580px,90vw);border:1px solid rgba(200,169,110,0.25);border-radius:4px;background:rgba(200,169,110,0.03);padding:32px;text-align:left;}
+.consent-badge{display:inline-block;font-family:'DM Mono',monospace;font-size:0.55rem;letter-spacing:0.15em;color:var(--gold);border:1px solid rgba(200,169,110,0.3);padding:4px 12px;border-radius:100px;margin-bottom:16px;}
+.consent-box h4{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:300;margin-bottom:10px;}
+.consent-box p{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text-dim);line-height:1.8;margin-bottom:20px;}
+.consent-actions{display:flex;gap:12px;}
+
+/* ═══ RECIPIENT PORTAL ═══ */
+#portal-recipient{flex-direction:column;align-items:stretch;min-height:100vh;padding:120px 48px 80px;max-width:1100px;margin:0 auto;width:100%;}
+.recip-hdr{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:40px;flex-wrap:wrap;gap:20px;}
+.recip-title-blk h2{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4vw,3rem);font-weight:300;}
+.recip-title-blk span{display:block;font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.2em;color:var(--red);margin-bottom:8px;}
+.viability-blk{text-align:right;}
+.v-lbl{font-family:'DM Mono',monospace;font-size:0.55rem;letter-spacing:0.15em;color:var(--text-dim);text-transform:uppercase;margin-bottom:4px;}
+.v-val{font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:300;color:var(--red);}
+.status-pills{display:flex;gap:10px;margin-bottom:36px;flex-wrap:wrap;}
+.spill{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;padding:5px 14px;border-radius:100px;border:1px solid var(--gb);color:var(--text-dim);}
+.spill.t{border-color:rgba(0,201,167,0.35);color:var(--teal);background:rgba(0,201,167,0.06);}
+.spill.r{border-color:rgba(224,90,90,0.35);color:var(--red);background:rgba(224,90,90,0.06);}
+.match-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-bottom:36px;}
+.match-card{position:relative;overflow:hidden;border:1px solid var(--gb);border-radius:4px;background:var(--glass);backdrop-filter:blur(12px);padding:28px;cursor:none;transition:transform 0.3s,border-color 0.3s;}
+.match-card:hover{transform:translateY(-4px);border-color:rgba(0,201,167,0.25);}
+.match-pct{font-family:'Cormorant Garamond',serif;font-size:3rem;font-weight:300;color:var(--teal);line-height:1;margin-bottom:16px;}
+.match-pct span{font-size:1rem;color:var(--text-dim);}
+.mrow{display:flex;justify-content:space-between;font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.08em;color:var(--text-dim);padding:5px 0;border-bottom:1px solid var(--gb);}
+.mrow:last-of-type{border:none;}.mrow strong{color:var(--text);font-weight:400;}
+.mbadge{display:inline-block;margin-top:14px;font-family:'DM Mono',monospace;font-size:0.55rem;letter-spacing:0.1em;padding:4px 10px;border-radius:100px;text-transform:uppercase;}
+.bs{background:rgba(0,201,167,0.1);color:var(--teal);border:1px solid rgba(0,201,167,0.2);}
+.ba{background:rgba(200,169,110,0.1);color:var(--gold);border:1px solid rgba(200,169,110,0.2);}
+.bu{background:rgba(224,90,90,0.1);color:var(--red);border:1px solid rgba(224,90,90,0.2);}
+.case-track{border:1px solid var(--gb);border-radius:4px;overflow:hidden;backdrop-filter:blur(12px);margin-bottom:24px;}
+.ct-hdr{padding:16px 24px;border-bottom:1px solid var(--gb);background:rgba(255,255,255,0.02);display:flex;justify-content:space-between;align-items:center;}
+.ct-hdr-title{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:300;}
+.ct-hdr-id{font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--text-dim);}
+.ct-steps{display:flex;padding:24px;}
+.ct-step{flex:1;text-align:center;position:relative;}
+.ct-step:not(:last-child)::after{content:'';position:absolute;top:12px;left:50%;width:100%;height:1px;background:var(--gb);}
+.ct-step.done::after{background:var(--teal);}
+.ct-dot{width:24px;height:24px;border-radius:50%;border:1px solid var(--gb);background:var(--bg);margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:0.5rem;position:relative;z-index:1;}
+.ct-step.done .ct-dot{border-color:var(--teal);background:rgba(0,201,167,0.1);color:var(--teal);}
+.ct-step.current .ct-dot{border-color:var(--gold);background:rgba(200,169,110,0.1);color:var(--gold);box-shadow:0 0 12px rgba(200,169,110,0.2);}
+.ct-lbl{font-family:'DM Mono',monospace;font-size:0.5rem;letter-spacing:0.1em;color:var(--text-dim);text-transform:uppercase;}
+.ct-step.done .ct-lbl{color:var(--teal);}.ct-step.current .ct-lbl{color:var(--gold);}
+.recip-msgs{display:flex;flex-direction:column;gap:10px;}
+.rmsg{display:flex;align-items:flex-start;gap:16px;border:1px solid var(--gb);border-radius:2px;padding:16px 20px;background:var(--glass);opacity:0;transform:translateX(-16px);transition:opacity 0.6s,transform 0.6s;}
+.rmsg.visible{opacity:1;transform:translateX(0);}
+.rmsg-icon{font-size:1rem;min-width:20px;}
+.rmsg-body{flex:1;}
+.rmsg-type{font-family:'DM Mono',monospace;font-size:0.55rem;letter-spacing:0.15em;color:var(--teal);margin-bottom:4px;text-transform:uppercase;}
+.rmsg-text{font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--text);line-height:1.6;}
+.rmsg-time{font-family:'DM Mono',monospace;font-size:0.55rem;color:var(--text-dim);}
+
+/* ═══ COORDINATOR PORTAL ═══ */
+#portal-coordinator{flex-direction:column;align-items:stretch;min-height:100vh;padding:120px 48px 80px;max-width:1200px;margin:0 auto;width:100%;}
+.coord-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:40px;flex-wrap:wrap;gap:20px;}
+.coord-title h2{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4vw,3rem);font-weight:300;}
+.coord-title span{display:block;font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.2em;color:var(--gold);margin-bottom:8px;}
+.coord-kpis{display:flex;gap:14px;flex-wrap:wrap;}
+.kpi{padding:14px 20px;border:1px solid var(--gb);border-radius:4px;background:var(--glass);text-align:center;min-width:85px;}
+.kpi-val{font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:300;}
+.kpi-val.t{color:var(--teal);}.kpi-val.g{color:var(--gold);}.kpi-val.r{color:var(--red);}
+.kpi-lbl{font-family:'DM Mono',monospace;font-size:0.5rem;letter-spacing:0.1em;color:var(--text-dim);text-transform:uppercase;margin-top:2px;}
+.coord-tabs{display:flex;gap:2px;margin-bottom:24px;border-bottom:1px solid var(--gb);}
+.ctab{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.12em;padding:10px 20px;background:transparent;border:none;color:var(--text-dim);cursor:none;transition:color 0.2s;text-transform:uppercase;position:relative;}
+.ctab.active{color:var(--gold);}
+.ctab.active::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;background:var(--gold);}
+.cpanel{display:none;}.cpanel.active{display:block;}
+.coord-table-wrap{border:1px solid var(--gb);border-radius:4px;overflow:hidden;backdrop-filter:blur(12px);}
+.coord-table{width:100%;border-collapse:collapse;}
+.coord-table th{font-family:'DM Mono',monospace;font-size:0.55rem;letter-spacing:0.15em;color:var(--text-dim);text-transform:uppercase;padding:14px 20px;text-align:left;border-bottom:1px solid var(--gb);background:rgba(255,255,255,0.02);}
+.coord-table td{font-family:'DM Mono',monospace;font-size:0.65rem;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.03);color:var(--text-dim);transition:background 0.2s;}
+.coord-table tr:hover td{background:rgba(0,201,167,0.03);}
+.coord-table tr:last-child td{border:none;}
+.schip{display:inline-block;padding:3px 10px;border-radius:100px;font-size:0.55rem;letter-spacing:0.1em;}
+.sa{background:rgba(0,201,167,0.1);color:var(--teal);}.sp{background:rgba(200,169,110,0.1);color:var(--gold);}.sc{background:rgba(224,90,90,0.1);color:var(--red);}
+.alink{cursor:none;transition:opacity 0.2s;}.alink:hover{opacity:0.7;}
+.approval-list{display:flex;flex-direction:column;gap:12px;}
+.acard{border:1px solid var(--gb);border-radius:4px;background:var(--glass);padding:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;transition:border-color 0.3s;}
+.acard:hover{border-color:rgba(200,169,110,0.3);}
+.acard h4{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:300;margin-bottom:4px;}
+.acard p{font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--text-dim);line-height:1.6;}
+.acard-btns{display:flex;gap:10px;}
+.bap{padding:9px 20px;background:linear-gradient(135deg,var(--teal),#00a589);border:none;border-radius:2px;color:#030508;font-family:'Syne',sans-serif;font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;cursor:none;}
+.bho{padding:9px 20px;border:1px solid rgba(200,169,110,0.4);background:transparent;border-radius:2px;color:var(--gold);font-family:'Syne',sans-serif;font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;cursor:none;}
+.bre{padding:9px 20px;border:1px solid rgba(224,90,90,0.3);background:transparent;border-radius:2px;color:var(--red);font-family:'Syne',sans-serif;font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;cursor:none;}
+.log-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;border:1px solid var(--gb);border-radius:4px;overflow:hidden;margin-bottom:24px;}
+.log-item{padding:28px 20px;background:var(--glass);text-align:center;transition:background 0.3s;}
+.log-item:hover{background:rgba(0,201,167,0.04);}
+.log-lbl{font-family:'DM Mono',monospace;font-size:0.55rem;letter-spacing:0.2em;color:var(--text-dim);margin-bottom:10px;text-transform:uppercase;}
+.log-val{font-family:'Cormorant Garamond',serif;font-size:1.8rem;font-weight:300;}
+.lv-t{color:var(--teal);}.lv-g{color:var(--gold);}.lv-r{color:var(--red);}
+.log-sub{font-family:'DM Mono',monospace;font-size:0.55rem;color:var(--text-dim);margin-top:6px;}
+.log-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;}
+.bcor{padding:12px 24px;background:linear-gradient(135deg,var(--teal),#00a589);border:none;border-radius:2px;color:#030508;font-family:'Syne',sans-serif;font-size:0.7rem;letter-spacing:0.15em;text-transform:uppercase;cursor:none;}
+.balt{padding:12px 24px;border:1px solid rgba(224,90,90,0.4);background:rgba(224,90,90,0.06);border-radius:2px;color:var(--red);font-family:'Syne',sans-serif;font-size:0.7rem;letter-spacing:0.15em;text-transform:uppercase;cursor:none;}
+.brail{padding:12px 24px;border:1px solid var(--gb);background:transparent;border-radius:2px;color:var(--text-dim);font-family:'Syne',sans-serif;font-size:0.7rem;letter-spacing:0.15em;text-transform:uppercase;cursor:none;transition:border-color 0.3s;}
+.brail:hover{border-color:var(--text-dim);}
+.upload-list{display:flex;flex-direction:column;gap:12px;}
+.uitem{display:flex;align-items:center;gap:16px;padding:18px 24px;border:1px solid var(--gb);border-radius:4px;background:var(--glass);}
+.uicon{font-size:1.2rem;}
+.uinfo{flex:1;}
+.uname{font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--text);margin-bottom:2px;}
+.ucase{font-family:'DM Mono',monospace;font-size:0.55rem;color:var(--text-dim);}
+.ubtn{padding:7px 16px;border:1px solid var(--gb);background:var(--glass);border-radius:2px;color:var(--teal);font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;cursor:none;transition:border-color 0.3s;}
+.ubtn:hover{border-color:var(--teal);}
+.udone{font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--teal);letter-spacing:0.1em;}
+
+/* NETWORK */
+#network{overflow:hidden;}
+#network-canvas{position:absolute;inset:0;width:100%;height:100%;}
+.net-overlay{position:relative;z-index:2;text-align:center;pointer-events:none;}
+.net-title{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4vw,3.5rem);font-weight:300;margin-bottom:12px;}
+.net-sub{font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.15em;color:var(--text-dim);}
+.net-legend{display:flex;gap:24px;margin-top:32px;justify-content:center;}
+.nleg{display:flex;align-items:center;gap:8px;font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--text-dim);letter-spacing:0.1em;}
+.ndot{width:8px;height:8px;border-radius:50%;}
+
+/* CULTURAL */
+#cultural{text-align:center;}
+.cul-title{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4vw,3rem);font-weight:300;font-style:italic;margin-bottom:64px;}
+.cul-grid{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;}
+.cul-card{width:220px;padding:36px 24px;border:1px solid var(--gb);border-radius:4px;background:var(--glass);text-align:center;cursor:none;transition:transform 0.3s,border-color 0.3s;}
+.cul-card:hover{transform:translateY(-6px);border-color:rgba(200,169,110,0.3);}
+.cul-icon{font-size:2rem;margin-bottom:16px;}
+.cul-card h3{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:300;margin-bottom:8px;}
+.cul-card p{font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--text-dim);line-height:1.7;}
+
+/* GRATITUDE */
+#gratitude{text-align:center;min-height:100vh;}
+.gnum{font-family:'Cormorant Garamond',serif;font-size:clamp(5rem,15vw,12rem);font-weight:300;color:transparent;-webkit-text-stroke:1px rgba(0,201,167,0.3);line-height:1;}
+.gtitle{font-family:'Cormorant Garamond',serif;font-size:clamp(1.5rem,3vw,2.5rem);font-weight:300;font-style:italic;color:var(--text-dim);margin-bottom:32px;}
+.gsub{font-family:'DM Mono',monospace;font-size:0.7rem;letter-spacing:0.1em;color:var(--text-dim);max-width:400px;line-height:1.8;margin-bottom:48px;}
+.gfooter{margin-top:80px;font-family:'DM Mono',monospace;font-size:0.55rem;letter-spacing:0.15em;color:rgba(255,255,255,0.15);}
+</style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<div id="scroll-progress"></div>
+<canvas id="bg-canvas"></canvas>
+<nav>
+  <div class="nav-logo">Peer Organ <span>India</span></div>
+  <div class="nav-right">
+    <div id="nav-role-badge"></div>
+    <div class="nav-status"><div class="nav-dot"></div>NOTTO NETWORK — LIVE</div>
+  </div>
+</nav>
+<div id="app">
+
+<!-- ═══ HERO ═══ -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-content">
+    <div class="hero-eyebrow">// organ donation network — est. 2026</div>
+    <h1 class="hero-title">Peer Organ<br/><em>India</em></h1>
+    <p class="hero-sub">Verified. Regulated. Life-saving.</p>
+    <div class="hero-stat"><strong>28,000</strong> &nbsp;usable organs disposed annually &nbsp;·&nbsp; we change that</div>
+  </div>
+  <div class="scroll-hint"><span>scroll</span><div class="scroll-line"></div></div>
+</section>
+
+<!-- ═══ SYSTEM ═══ -->
+<section id="system">
+  <div class="inner">
+    <div class="left">
+      <div class="system-layer"><div class="layer-num">01</div><div class="layer-text"><h3>Identity &amp; Consent</h3><p>Aadhaar eKYC, ABHA linking, THOA-compliant digital consent. Every participant verified before entry.</p></div></div>
+      <div class="system-layer"><div class="layer-num">02</div><div class="layer-text"><h3>Clinical Matching</h3><p>Blood type, HLA compatibility, organ-specific criteria, swap eligibility — NOTTO priority logic at the core.</p></div></div>
+      <div class="system-layer"><div class="layer-num">03</div><div class="layer-text"><h3>Government Integration</h3><p>Real-time NOTTO registry sync. DHO, ROTTO, SOTTO hierarchy respected at every approval stage.</p></div></div>
+      <div class="system-layer"><div class="layer-num">04</div><div class="layer-text"><h3>Logistics</h3><p>Green corridor activation, air ambulance coordination, railway clearance — all within a single status panel.</p></div></div>
+      <div class="system-layer"><div class="layer-num">05</div><div class="layer-text"><h3>Cultural Layer</h3><p>Grief-sensitive communication. Religious context support. MOHAN Foundation &amp; ORGAN India integration.</p></div></div>
+    </div>
+    <div class="right">India's<br/>transplant<br/>infrastructure<br/>— reimagined.</div>
+  </div>
+</section>
+
+<!-- ═══ ROLES ═══ -->
+<section id="roles">
+  <div class="roles-label">Choose your role</div>
+  <h2 class="roles-title">Who are you in this network?</h2>
+  <div class="roles-grid">
+    <div class="role-card donor" onclick="goToAuth('donor')"><div class="role-glow"></div><div class="role-icon">❤️</div><div class="role-name">Donor</div><div class="role-desc">Register as a living or family-consented organ donor within the NOTTO network</div></div>
+    <div class="role-card recipient" onclick="goToAuth('recipient')"><div class="role-glow"></div><div class="role-icon">🧑‍⚕️</div><div class="role-name">Recipient</div><div class="role-desc">Access verified matches, track authorization status, and manage your case</div></div>
+    <div class="role-card coordinator" onclick="goToAuth('coordinator')"><div class="role-glow"></div><div class="role-icon">🏥</div><div class="role-name">Coordinator</div><div class="role-desc">Hospital staff and NOTTO coordinators managing cases, documents, and approvals</div></div>
+  </div>
+</section>
+
+<!-- ═══ AUTH ═══ -->
+<section id="auth">
+  <canvas id="auth-canvas"></canvas>
+  <div class="auth-box">
+    <div class="auth-role-hdr" id="auth-role-hdr">
+      <div id="auth-ri" style="font-size:1.4rem">❤️</div>
+      <div><div class="auth-role-lbl">ENTERING AS</div><div class="auth-role-nm" id="auth-rn">Donor</div></div>
+    </div>
+    <div class="step-dots"><div class="step-dot active"></div><div class="step-dot"></div><div class="step-dot"></div></div>
+    <div class="auth-step active" id="auth-s1">
+      <div class="auth-lbl">STEP 01 / 03 — IDENTITY</div>
+      <div class="auth-hdg">Enter your<br/>contact</div>
+      <input class="auth-input" type="text" placeholder="Email or mobile number"/>
+      <button class="auth-btn" onclick="authNext(1)">Send OTP →</button>
+    </div>
+    <div class="auth-step" id="auth-s2">
+      <div class="auth-lbl">STEP 02 / 03 — VERIFICATION</div>
+      <div class="auth-hdg">Enter OTP</div>
+      <div class="otp-row">
+        <input class="otp-digit" maxlength="1"/><input class="otp-digit" maxlength="1"/>
+        <input class="otp-digit" maxlength="1"/><input class="otp-digit" maxlength="1"/>
+        <input class="otp-digit" maxlength="1"/><input class="otp-digit" maxlength="1"/>
+      </div>
+      <button class="auth-btn" onclick="authNext(2)">Verify →</button>
+    </div>
+    <div class="auth-step" id="auth-s3">
+      <div class="auth-lbl">STEP 03 / 03 — AADHAAR eKYC</div>
+      <div class="auth-hdg">Verify identity</div>
+      <div class="aadhaar-box">
+        <p>UIDAI — AADHAAR eKYC</p>
+        <input class="auth-input" type="text" placeholder="12-digit Aadhaar number" style="margin-top:12px;margin-bottom:0;"/>
+        <div class="abha-chip">⬡ ABHA ID will be linked automatically</div>
+      </div>
+      <button class="auth-btn" onclick="goToRolePortal()">Complete Verification →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     PORTAL: DONOR
+══════════════════════════════════════════════ -->
+<section id="portal-donor" class="role-portal">
+  <div class="portal-eyebrow" style="color:var(--teal)">// donor dashboard — verified</div>
+  <h2 class="portal-title" style="color:var(--text)">Your gift,<br/><em style="color:var(--teal)">your legacy.</em></h2>
+
+  <div class="donor-pledge">
+    <div class="pledge-title">Select organs to pledge</div>
+    <div class="organ-chips">
+      <div class="organ-chip" onclick="this.classList.toggle('on')">Kidney</div>
+      <div class="organ-chip" onclick="this.classList.toggle('on')">Liver</div>
+      <div class="organ-chip" onclick="this.classList.toggle('on')">Heart</div>
+      <div class="organ-chip" onclick="this.classList.toggle('on')">Lungs</div>
+      <div class="organ-chip" onclick="this.classList.toggle('on')">Pancreas</div>
+      <div class="organ-chip" onclick="this.classList.toggle('on')">Corneas</div>
+      <div class="organ-chip" onclick="this.classList.toggle('on')">Skin</div>
+      <div class="organ-chip" onclick="this.classList.toggle('on')">Bone Marrow</div>
+    </div>
+    <div class="thoa-note"><strong>THOA 1994 — Amended 2011:</strong> By pledging, you voluntarily register your intent under the Transplantation of Human Organs and Tissues Act. Your family will be consulted before any retrieval.</div>
+    <button class="btn-primary" onclick="savePledge(this)">Save Pledge →</button>
+  </div>
+
+ <div class="donor-stats">
+  <div class="dstat"><div class="dstat-val" id="regStatus" style="color:var(--teal)">--</div><div class="dstat-lbl">Registration</div></div>
+  <div class="dstat"><div class="dstat-val" id="consentStatus" style="color:var(--gold)">--</div><div class="dstat-lbl">Family Consent</div></div>
+  <div class="dstat"><div class="dstat-val" id="organCount" style="color:var(--teal)">--</div><div class="dstat-lbl">Organs Pledged</div></div>
+  <div class="dstat"><div class="dstat-val" id="nottoId" style="font-size:1.1rem;padding-top:8px">--</div><div class="dstat-lbl">NOTTO ID</div></div>
+</div>
+
+  <div class="consent-box">
+    <div class="consent-badge">THOA COMPLIANCE</div>
+    <h4>Consent &amp; Legal Record</h4>
+    <p>Your digital consent is timestamped and stored in the NOTTO registry. Family consent will be recorded separately at time of donation. You may update or revoke your pledge at any time.</p>
+    <div class="consent-actions">
+      <button class="btn-primary">Download Certificate</button>
+      <button class="btn-ghost">Update Preferences</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     PORTAL: RECIPIENT
+══════════════════════════════════════════════ -->
+<section id="portal-recipient" class="role-portal">
+  <div class="recip-hdr">
+    <div class="recip-title-blk">
+      <span>// recipient dashboard — case active</span>
+      <h2>Your Matches</h2>
+    </div>
+    <div class="viability-blk">
+      <div class="v-lbl">Organ Viability Window</div>
+      <div class="v-val" id="viability-timer">18:42:07</div>
+    </div>
+  </div>
+
+  <div class="status-pills">
+    <div class="spill t">4 Active Matches</div>
+    <div class="spill r">1 Critical Window</div>
+    <div class="spill">NOTTO: Reviewing</div>
+    <div class="spill">ABHA Linked</div>
+    <div class="spill t">Blood: B+</div>
+  </div>
+
+  <div class="match-grid">
+    <div class="match-card"><div class="match-pct">91<span>%</span></div><div class="mrow"><span>BLOOD TYPE</span><strong>B+ → B+</strong></div><div class="mrow"><span>ORGAN</span><strong>Kidney</strong></div><div class="mrow"><span>DISTANCE</span><strong>12 km</strong></div><div class="mrow"><span>HLA</span><strong>4/6 match</strong></div><div class="mbadge bs">⇄ Swap Available</div></div>
+    <div class="match-card"><div class="match-pct">87<span>%</span></div><div class="mrow"><span>BLOOD TYPE</span><strong>O+ → O+</strong></div><div class="mrow"><span>ORGAN</span><strong>Liver</strong></div><div class="mrow"><span>DISTANCE</span><strong>34 km</strong></div><div class="mrow"><span>HLA</span><strong>3/6 match</strong></div><div class="mbadge ba">Authorization Required</div></div>
+    <div class="match-card"><div class="match-pct">94<span>%</span></div><div class="mrow"><span>BLOOD TYPE</span><strong>A+ → A+</strong></div><div class="mrow"><span>ORGAN</span><strong>Heart</strong></div><div class="mrow"><span>DISTANCE</span><strong>6 km</strong></div><div class="mrow"><span>HLA</span><strong>5/6 match</strong></div><div class="mbadge bu">⚠ Critical Window</div></div>
+    <div class="match-card"><div class="match-pct">78<span>%</span></div><div class="mrow"><span>BLOOD TYPE</span><strong>AB+ → AB+</strong></div><div class="mrow"><span>ORGAN</span><strong>Corneas</strong></div><div class="mrow"><span>DISTANCE</span><strong>89 km</strong></div><div class="mrow"><span>HLA</span><strong>2/6 match</strong></div><div class="mbadge ba">NOTTO Review</div></div>
+  </div>
+
+  <div class="case-track">
+    <div class="ct-hdr"><div class="ct-hdr-title">Case Progress</div><div class="ct-hdr-id">Case #2847 · Kidney · TN-2104 → KA-0892</div></div>
+    <div class="ct-steps">
+      <div class="ct-step done"><div class="ct-dot">✓</div><div class="ct-lbl">Registered</div></div>
+      <div class="ct-step done"><div class="ct-dot">✓</div><div class="ct-lbl">Matched</div></div>
+      <div class="ct-step done"><div class="ct-dot">✓</div><div class="ct-lbl">Verified</div></div>
+      <div class="ct-step current"><div class="ct-dot">→</div><div class="ct-lbl">NOTTO Auth</div></div>
+      <div class="ct-step"><div class="ct-dot"></div><div class="ct-lbl">Transport</div></div>
+      <div class="ct-step"><div class="ct-dot"></div><div class="ct-lbl">Surgery</div></div>
+    </div>
+  </div>
+
+  <div class="recip-msgs">
+    <div class="rmsg"><div class="rmsg-icon">📋</div><div class="rmsg-body"><div class="rmsg-type">Status Update</div><div class="rmsg-text">Case #2847 — NOTTO authorization in progress. Expected clearance: 2h.</div></div><div class="rmsg-time">14:32</div></div>
+    <div class="rmsg"><div class="rmsg-icon">📄</div><div class="rmsg-body"><div class="rmsg-type">Document Required</div><div class="rmsg-text">Please upload Form 10 (THOA) to complete NOTTO authorization for Case #2847.</div></div><div class="rmsg-time">13:18</div></div>
+    <div class="rmsg"><div class="rmsg-icon">🏥</div><div class="rmsg-body"><div class="rmsg-type">Coordinator Message</div><div class="rmsg-text">Dr. Ramesh (Manipal BLR): OT team briefed. Ready for receipt upon clearance.</div></div><div class="rmsg-time">12:55</div></div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     PORTAL: COORDINATOR
+══════════════════════════════════════════════ -->
+<section id="portal-coordinator" class="role-portal">
+  <div class="coord-top">
+    <div class="coord-title">
+      <span>// NOTTO coordinator — supervisor access</span>
+      <h2>Control Centre</h2>
+    </div>
+    <div class="coord-kpis">
+      <div class="kpi"><div class="kpi-val t">12</div><div class="kpi-lbl">Active Cases</div></div>
+      <div class="kpi"><div class="kpi-val g">5</div><div class="kpi-lbl">Pending Auth</div></div>
+      <div class="kpi"><div class="kpi-val r">2</div><div class="kpi-lbl">Critical</div></div>
+      <div class="kpi"><div class="kpi-val t">847</div><div class="kpi-lbl">Network Nodes</div></div>
+    </div>
+  </div>
+
+  <div class="coord-tabs">
+    <button class="ctab active" onclick="switchTab(this,'cp-cases')">Case Management</button>
+    <button class="ctab" onclick="switchTab(this,'cp-approvals')">Approvals</button>
+    <button class="ctab" onclick="switchTab(this,'cp-logistics')">Logistics</button>
+    <button class="ctab" onclick="switchTab(this,'cp-documents')">Documents</button>
+  </div>
+
+  <!-- Cases -->
+  <div class="cpanel active" id="cp-cases">
+    <div class="coord-table-wrap">
+      <table class="coord-table">
+        <thead><tr><th>Case ID</th><th>Organ</th><th>Route</th><th>Match</th><th>Status</th><th>Viability</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td>#2847</td><td>Kidney</td><td>TN-2104 → KA-0892</td><td style="color:var(--teal)">91%</td><td><span class="schip sa">Active</span></td><td style="color:var(--teal)">18h 42m</td><td><span class="alink" style="color:var(--teal)">Review →</span></td></tr>
+          <tr><td>#2846</td><td>Heart</td><td>MH-1938 → TN-0441</td><td style="color:var(--teal)">94%</td><td><span class="schip sc">Critical</span></td><td style="color:var(--red)">3h 12m</td><td><span class="alink" style="color:var(--red)">Urgent →</span></td></tr>
+          <tr><td>#2844</td><td>Liver</td><td>AP-0211 → TN-1102</td><td style="color:var(--gold)">87%</td><td><span class="schip sp">Pending NOTTO</span></td><td style="color:var(--gold)">11h 05m</td><td><span class="alink" style="color:var(--text-dim)">Awaiting →</span></td></tr>
+          <tr><td>#2841</td><td>Corneas</td><td>KA-0099 → TN-2201</td><td style="color:var(--text-dim)">78%</td><td><span class="schip sp">Doc Required</span></td><td style="color:var(--teal)">29h 00m</td><td><span class="alink" style="color:var(--gold)">Upload →</span></td></tr>
+          <tr><td>#2839</td><td>Lungs</td><td>TN-0012 → KA-1847</td><td style="color:var(--teal)">89%</td><td><span class="schip sa">Active</span></td><td style="color:var(--teal)">5h 20m</td><td><span class="alink" style="color:var(--teal)">Review →</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Approvals -->
+  <div class="cpanel" id="cp-approvals">
+    <div class="approval-list">
+      <div class="acard">
+        <div><h4>Case #2846 — Heart Transplant</h4><p>MH-1938 → TN-0441 · Match: 94% · Critical window: 3h 12m remaining<br/>Awaiting ROTTO authorization · DHO sign-off required</p></div>
+        <div class="acard-btns"><button class="bap" onclick="this.textContent='✓ Approved'">Approve</button><button class="bho">Hold</button><button class="bre">Reject</button></div>
+      </div>
+      <div class="acard">
+        <div><h4>Case #2844 — Liver Segment</h4><p>AP-0211 → TN-1102 · Match: 87% · Viability: 11h 05m<br/>SOTTO review pending · Living donor consent uploaded</p></div>
+        <div class="acard-btns"><button class="bap" onclick="this.textContent='✓ Approved'">Approve</button><button class="bho">Hold</button><button class="bre">Reject</button></div>
+      </div>
+      <div class="acard">
+        <div><h4>Case #2838 — Kidney Swap</h4><p>TN-0992 ⇄ KA-0312 · Paired exchange · Both parties consented<br/>Swap protocol verification required before activation</p></div>
+        <div class="acard-btns"><button class="bap" onclick="this.textContent='✓ Approved'">Approve Swap</button><button class="bho">Hold</button><button class="bre">Reject</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logistics -->
+  <div class="cpanel" id="cp-logistics">
+    <div class="log-grid">
+      <div class="log-item"><div class="log-lbl">Green Corridor</div><div class="log-val lv-t">Ready</div><div class="log-sub">NH-48 · 14 km cleared</div></div>
+      <div class="log-item"><div class="log-lbl">Air Ambulance</div><div class="log-val lv-t">Available</div><div class="log-sub">DGCA clearance: confirmed</div></div>
+      <div class="log-item"><div class="log-lbl">ETA</div><div class="log-val lv-g">2h 15m</div><div class="log-sub">Chennai → Bengaluru</div></div>
+      <div class="log-item"><div class="log-lbl">Police Escort</div><div class="log-val lv-t">Confirmed</div><div class="log-sub">TN Police · Unit #14</div></div>
+      <div class="log-item"><div class="log-lbl">Hospital OT</div><div class="log-val lv-t">Ready</div><div class="log-sub">Manipal BLR · OT-3</div></div>
+      <div class="log-item"><div class="log-lbl">Organ Viability</div><div class="log-val lv-t">18h 42m</div><div class="log-sub">Kidney · Cold ischemia</div></div>
+    </div>
+    <div class="log-actions">
+      <button class="bcor">Activate Green Corridor</button>
+      <button class="balt">Issue Critical Alert</button>
+      <button class="brail">Railway Clearance →</button>
+    </div>
+  </div>
+
+  <!-- Documents -->
+  <div class="cpanel" id="cp-documents">
+    <div class="upload-list">
+      <div class="uitem"><div class="uicon">📄</div><div class="uinfo"><div class="uname">Form 10 — Recipient Authorization</div><div class="ucase">Case #2841 · Corneas · Required for NOTTO approval</div></div><button class="ubtn">Upload →</button></div>
+      <div class="uitem"><div class="uicon">📋</div><div class="uinfo"><div class="uname">Brain Death Certificate</div><div class="ucase">Case #2846 · Heart · Two neurologist signatures required</div></div><button class="ubtn">Upload →</button></div>
+      <div class="uitem"><div class="uicon">✅</div><div class="uinfo"><div class="uname">Living Donor Consent — Form 1A</div><div class="ucase">Case #2844 · Liver · Submitted 14:10 today</div></div><div class="udone">✓ Verified</div></div>
+      <div class="uitem"><div class="uicon">✅</div><div class="uinfo"><div class="uname">ABHA Verification Report</div><div class="ucase">Case #2847 · Kidney · Auto-generated via UIDAI</div></div><div class="udone">✓ Verified</div></div>
+      <div class="uitem"><div class="uicon">📄</div><div class="uinfo"><div class="uname">Family Consent — Posthumous Retrieval</div><div class="ucase">Case #2846 · Heart · Next-of-kin signature required</div></div><button class="ubtn">Upload →</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ NETWORK ═══ -->
+<section id="network">
+  <canvas id="network-canvas"></canvas>
+  <div class="net-overlay">
+    <h2 class="net-title">India's<br/>transplant network</h2>
+    <div class="net-sub">// 1,847 nodes — live</div>
+    <div class="net-legend">
+      <div class="nleg"><div class="ndot" style="background:var(--teal)"></div>Donors</div>
+      <div class="nleg"><div class="ndot" style="background:var(--red)"></div>Recipients</div>
+      <div class="nleg"><div class="ndot" style="background:var(--gold)"></div>Coordinators</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CULTURAL ═══ -->
+<section id="cultural">
+  <h2 class="cul-title">Understanding<br/>is the first step.</h2>
+  <div class="cul-grid">
+    <div class="cul-card"><div class="cul-icon">🧠</div><h3>Brain Death</h3><p>Understanding what brain death means — medically and spiritually — across India's diverse traditions</p></div>
+    <div class="cul-card"><div class="cul-icon">🕊️</div><h3>Faith &amp; Donation</h3><p>Perspectives from Hindu, Muslim, Christian, Sikh, and Jain traditions on the gift of life</p></div>
+    <div class="cul-card"><div class="cul-icon">🤝</div><h3>Family Grief</h3><p>Sensitive guidance for families navigating donation decisions during their most difficult hours</p></div>
+    <div class="cul-card"><div class="cul-icon">📖</div><h3>Donor Stories</h3><p>Real journeys — with consent — from MOHAN Foundation and ORGAN India's network</p></div>
+  </div>
+</section>
+
+<!-- ═══ GRATITUDE ═══ -->
+<section id="gratitude">
+  <div class="gnum">28k</div>
+  <p class="gtitle">organs. reclaimed.</p>
+  <p class="gsub">Every connection made through this network is a life that continues. Every consent is an act of extraordinary generosity.</p>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center;">
+    <button class="btn-primary" style="padding:14px 32px;font-size:0.8rem;" onclick="document.getElementById('roles').scrollIntoView({behavior:'smooth'})">Join the Network</button>
+    <button class="btn-ghost" style="padding:14px 32px;">Learn More</button>
+  </div>
+  <div class="gfooter">peer organ india · notto verified · thoa compliant · est. 2026</div>
+</section>
+
+</div><!-- #app -->
+<script>
+/* ─── CURSOR ─── */
+const cur=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
+(function anim(){rx+=(mx-rx)*0.12;ry+=(my-ry)*0.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(anim);})();
+
+/* ─── SCROLL PROGRESS ─── */
+window.addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-window.innerHeight;document.getElementById('scroll-progress').style.width=(window.scrollY/h*100)+'%';});
+
+/* ─── HERO CANVAS ─── */
+(function(){
+  const c=document.getElementById('hero-canvas'),ctx=c.getContext('2d');
+  let W,H,nodes=[];
+  function resize(){W=c.width=c.offsetWidth;H=c.height=c.offsetHeight;}resize();window.addEventListener('resize',resize);
+  function mk(){return{x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-0.5)*0.3,vy:(Math.random()-0.5)*0.3,r:Math.random()*2+1,type:Math.random()<0.5?'d':'r'};}
+  for(let i=0;i<80;i++)nodes.push(mk());
+  let mxc=W/2,myc=H/2;
+  c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();mxc=e.clientX-r.left;myc=e.clientY-r.top;});
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,W*0.5);g.addColorStop(0,'rgba(0,201,167,0.04)');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    nodes.forEach(n=>{n.x+=n.vx;n.y+=n.vy;if(n.x<0||n.x>W)n.vx*=-1;if(n.y<0||n.y>H)n.vy*=-1;const dx=n.x-mxc,dy=n.y-myc,d=Math.sqrt(dx*dx+dy*dy);if(d<120){n.vx+=dx/d*0.04;n.vy+=dy/d*0.04;}});
+    for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<120){const a=(1-d/120)*0.3,cr=nodes[i].type!==nodes[j].type;ctx.strokeStyle=cr?`rgba(200,169,110,${a})`:`rgba(0,201,167,${a*0.6})`;ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(nodes[j].x,nodes[j].y);ctx.stroke();}}
+    nodes.forEach(n=>{ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fillStyle=n.type==='d'?'rgba(0,201,167,0.8)':'rgba(224,90,90,0.7)';ctx.fill();});
+    requestAnimationFrame(draw);
+  }draw();
+})();
+
+/* ─── BG CANVAS ─── */
+(function(){
+  const c=document.getElementById('bg-canvas'),ctx=c.getContext('2d');
+  let W,H;function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;}resize();window.addEventListener('resize',resize);
+  let t=0;function draw(){ctx.clearRect(0,0,W,H);const x1=W*0.2+Math.sin(t*0.0007)*W*0.15,y1=H*0.3+Math.cos(t*0.0009)*H*0.1,g1=ctx.createRadialGradient(x1,y1,0,x1,y1,W*0.35);g1.addColorStop(0,'rgba(0,201,167,0.025)');g1.addColorStop(1,'transparent');ctx.fillStyle=g1;ctx.fillRect(0,0,W,H);const x2=W*0.75+Math.cos(t*0.0006)*W*0.1,y2=H*0.6+Math.sin(t*0.0008)*H*0.12,g2=ctx.createRadialGradient(x2,y2,0,x2,y2,W*0.28);g2.addColorStop(0,'rgba(224,90,90,0.018)');g2.addColorStop(1,'transparent');ctx.fillStyle=g2;ctx.fillRect(0,0,W,H);t++;requestAnimationFrame(draw);}draw();
+})();
+
+/* ─── AUTH CANVAS ─── */
+(function(){
+  const c=document.getElementById('auth-canvas'),ctx=c.getContext('2d');
+  let W,H,pts=[];function resize(){W=c.width=c.offsetWidth;H=c.height=c.offsetHeight;}resize();window.addEventListener('resize',resize);
+  for(let i=0;i<40;i++)pts.push({x:Math.random()*1000,y:Math.random()*800,vx:(Math.random()-0.5)*0.2,vy:(Math.random()-0.5)*0.2});
+  function draw(){ctx.clearRect(0,0,W,H);pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;ctx.beginPath();ctx.arc(p.x,p.y,1,0,Math.PI*2);ctx.fillStyle='rgba(0,201,167,0.3)';ctx.fill();});requestAnimationFrame(draw);}draw();
+})();
+
+/* ─── NETWORK CANVAS ─── */
+(function(){
+  const c=document.getElementById('network-canvas'),ctx=c.getContext('2d');
+  let W,H,nodes=[];function resize(){W=c.width=c.offsetWidth;H=c.height=c.offsetHeight;}resize();window.addEventListener('resize',resize);
+  const types=['d','r','c'];
+  for(let i=0;i<120;i++)nodes.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-0.5)*0.4,vy:(Math.random()-0.5)*0.4,r:Math.random()*2.5+1,type:types[i%3],pulse:Math.random()*Math.PI*2});
+  let hov=null;
+  c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;hov=null;nodes.forEach(n=>{if(Math.sqrt((n.x-mx)**2+(n.y-my)**2)<20)hov=n;});});
+  const COL={d:'rgba(0,201,167,',r:'rgba(224,90,90,',c:'rgba(200,169,110,'};
+  function draw(){ctx.clearRect(0,0,W,H);nodes.forEach(n=>{n.pulse+=0.02;n.x+=n.vx;n.y+=n.vy;if(n.x<0||n.x>W)n.vx*=-1;if(n.y<0||n.y>H)n.vy*=-1;});
+    for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<100){const cr=nodes[i].type!==nodes[j].type,a=(1-d/100)*(cr?0.5:0.15),iH=(nodes[i]===hov||nodes[j]===hov);ctx.strokeStyle=cr?`rgba(200,169,110,${iH?a*2:a})`:`${COL[nodes[i].type]}${iH?a*2:a})`;ctx.lineWidth=iH?1.5:0.5;ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(nodes[j].x,nodes[j].y);ctx.stroke();}}
+    nodes.forEach(n=>{if(n===hov){const gg=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,20);gg.addColorStop(0,COL[n.type]+'0.4)');gg.addColorStop(1,'transparent');ctx.fillStyle=gg;ctx.beginPath();ctx.arc(n.x,n.y,20,0,Math.PI*2);ctx.fill();}ctx.beginPath();ctx.arc(n.x,n.y,n.r+Math.sin(n.pulse)*0.5,0,Math.PI*2);ctx.fillStyle=COL[n.type]+'0.85)';ctx.fill();});requestAnimationFrame(draw);}draw();
+})();
+
+/* ─── OBSERVERS ─── */
+const io=new IntersectionObserver(e=>{e.forEach(x=>{if(x.isIntersecting)x.target.classList.add('visible');});},{threshold:0.15});
+document.querySelectorAll('.system-layer,.rmsg').forEach(el=>io.observe(el));
+
+/* ─── ROLE CARD GLOW ─── */
+document.querySelectorAll('.role-card').forEach(card=>{
+  const g=card.querySelector('.role-glow');
+  card.addEventListener('mousemove',e=>{const r=card.getBoundingClientRect();g.style.left=(e.clientX-r.left)+'px';g.style.top=(e.clientY-r.top)+'px';g.style.opacity='1';});
+  card.addEventListener('mouseleave',()=>g.style.opacity='0');
+});
+
+/* ─── ROLE CONFIG ─── */
+const RC={
+  donor:       {icon:'❤️', name:'Donor',       badge:'❤️ DONOR',       bc:'rgba(0,201,167,0.12)',  bt:'var(--teal)', bb:'rgba(0,201,167,0.3)'},
+  recipient:   {icon:'🧑‍⚕️',name:'Recipient',   badge:'🧑‍⚕️ RECIPIENT', bc:'rgba(224,90,90,0.12)', bt:'var(--red)',  bb:'rgba(224,90,90,0.3)'},
+  coordinator: {icon:'🏥', name:'Coordinator', badge:'🏥 COORDINATOR', bc:'rgba(200,169,110,0.12)',bt:'var(--gold)', bb:'rgba(200,169,110,0.3)'},
+};
+let currentRole='donor';
+
+/* ─── GO TO AUTH ─── */
+function goToAuth(role){
+  currentRole=role;
+  const c=RC[role];
+  document.getElementById('auth-ri').textContent=c.icon;
+  document.getElementById('auth-rn').textContent=c.name;
+  document.querySelectorAll('.auth-step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('auth-s1').classList.add('active');
+  document.querySelectorAll('.step-dot').forEach((d,i)=>d.classList.toggle('active',i===0));
+  document.getElementById('auth').scrollIntoView({behavior:'smooth'});
+}
+
+/* ─── AUTH NEXT ─── */
+function authNext(step){
+  document.getElementById('auth-s'+step).classList.remove('active');
+  document.getElementById('auth-s'+(step+1)).classList.add('active');
+  document.querySelectorAll('.step-dot').forEach((d,i)=>d.classList.toggle('active',i<=step));
+}
+
+/* ─── OTP AUTO ADVANCE ─── */
+document.querySelectorAll('.otp-digit').forEach((inp,i,all)=>{
+  inp.addEventListener('input',()=>{if(inp.value.length===1&&i<all.length-1)all[i+1].focus();});
+  inp.addEventListener('keydown',e=>{if(e.key==='Backspace'&&inp.value===''&&i>0)all[i-1].focus();});
+});
+
+/* ─── ROUTE TO ROLE PORTAL ─── */
+function goToRolePortal(){
+  const c=RC[currentRole];
+  // Hide all portals
+  document.querySelectorAll('.role-portal').forEach(p=>p.classList.remove('active-portal'));
+  // Show correct portal
+  document.getElementById('portal-'+currentRole).classList.add('active-portal');
+  // Update nav badge
+  const badge=document.getElementById('nav-role-badge');
+  badge.textContent=c.badge;
+  badge.style.display='block';
+  badge.style.background=c.bc;
+  badge.style.color=c.bt;
+  badge.style.border='1px solid '+c.bb;
+  // Scroll
+  document.getElementById('portal-'+currentRole).scrollIntoView({behavior:'smooth'});
+  // Start timer if recipient
+  if(currentRole==='recipient')startTimer();
+}
+
+/* ─── COORDINATOR TABS ─── */
+function switchTab(btn,panelId){
+  document.querySelectorAll('.ctab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.cpanel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+/* ─── VIABILITY TIMER ─── */
+let timerSecs=18*3600+42*60+7,timerStarted=false;
+function startTimer(){
+  if(timerStarted)return;timerStarted=true;
+  setInterval(()=>{
+    if(timerSecs<=0)return;timerSecs--;
+    const h=Math.floor(timerSecs/3600),m=Math.floor((timerSecs%3600)/60),s=timerSecs%60;
+    const el=document.getElementById('viability-timer');
+    if(el)el.textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  },1000);
+}
+fetch('http://localhost:4000/api/donors/dashboard')
+  .then(res => res.json())
+  .then(data => {
+    console.log(data);
+
+    // Example: show data in UI
+    document.body.innerHTML += `
+      <h2>Donor Name: ${data.donor.name}</h2>
+      <p>Organs: ${data.pledge.organs.join(', ')}</p>
+    `;
+  })
+  .catch(err => console.error(err));
+  // ✅ BACKEND INTEGRATION (ONLY DATA CHANGES)
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadDonorData();
+});
+
+function loadDonorData() {
+  fetch('http://localhost:4000/api/donors/dashboard')
+    .then(res => res.json())
+    .then(data => {
+
+      // update stats
+      document.getElementById("regStatus").textContent =
+        data.pledge.registrationStatus;
+
+      document.getElementById("consentStatus").textContent =
+        data.pledge.familyConsentStatus;
+
+      document.getElementById("organCount").textContent =
+        data.pledge.organs.length;
+
+      document.getElementById("nottoId").textContent =
+        data.donor.nottoId;
+
+      // sync chips (no UI change)
+      document.querySelectorAll(".organ-chip").forEach(chip => {
+        if (data.pledge.organs.includes(chip.textContent.trim())) {
+          chip.classList.add("on");
+        } else {
+          chip.classList.remove("on");
+        }
+      });
+
+    })
+    .catch(err => console.error(err));
+}
+
+// save to backend
+function savePledge(btn) {
+  const selected = Array.from(document.querySelectorAll('.organ-chip.on'))
+    .map(el => el.textContent.trim());
+
+  fetch('http://localhost:4000/api/donors/pledge', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      organs: selected
+    })
+  })
+  .then(res => res.json())
+  .then(() => {
+    btn.textContent = "✓ Pledge Saved";
+    loadDonorData(); // refresh
+  })
+  .catch(err => console.error(err));
+}
+</script>
+</body>
+</html>
